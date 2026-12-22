@@ -36,7 +36,7 @@ h2{font-size:clamp(32px,6vw,52px);margin-bottom:18px}
 .game{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));background:#1c1740;border-radius:20px;overflow:hidden}
 .game>div{padding:clamp(22px,4vw,40px);align-self:center}
 h3{font-size:32px;margin-bottom:10px}
-.game p{margin:0 0 20px}
+.game p{margin:0 0 20px}.game+.game{margin-top:24px}
 .play{display:inline-flex;align-items:center;min-height:50px;padding:0 26px;border-radius:12px;background:#ffd27a;color:#1c1740;font-weight:600;text-decoration:none}
 </style>
 </head>
@@ -61,7 +61,7 @@ h3{font-size:32px;margin-bottom:10px}
 <section id="hakkimda"><div>
 <h2>Hakkımda</h2>
 <p>Burası internetteki küçük köşem. Belli bir konusu yok, denemek istediğim şeyleri buraya koyuyorum.</p>
-<p>Şimdilik bir ninja oyunu var, zamanla yenileri de gelecek.</p>
+<p>Şimdilik iki oyun var, zamanla yenileri de gelecek.</p>
 </div></section>
 <section id="oyunlar"><div>
 <h2>Oyunlar</h2>
@@ -76,6 +76,18 @@ h3{font-size:32px;margin-bottom:10px}
 <div><h3>Gölge Ninja</h3>
 <p>Prens sevgilini kaçırdı. Beş aşamayı geç, onu yen ve sevgilini kurtar. Telefonda da bilgisayarda da oynanır.</p>
 <a class="play" href="ninja.html">Oyna</a></div>
+</div>
+<div class="game">
+<svg viewBox="0 0 480 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Gün batımında el ele yürüyen iki kişi ve üstlerinde bir kalp">
+<path d="M0 0H480V340H0Z" fill="#801336"/><path d="M0 170H480V340H0Z" fill="#c72c41"/><circle cx="240" cy="190" r="78" fill="#ffac41"/>
+<path d="M0 250Q120 205 240 240T480 225V340H0Z" fill="#2d142c"/>
+<path d="M240 92C205 62 196 40 214 28C227 20 238 30 240 40C242 30 253 20 266 28C284 40 275 62 240 92Z" fill="#ff8fa3"/>
+<g stroke="#160a18" stroke-linecap="round"><path d="M212 172V206M268 176V208" stroke-width="24"/><path d="M208 210L202 242M216 210L222 242M264 212L258 242M272 212L278 242" stroke-width="9"/><path d="M222 182L240 200L258 184" fill="none" stroke-width="8"/></g>
+<circle cx="212" cy="142" r="15" fill="#160a18"/><circle cx="268" cy="147" r="14" fill="#160a18"/><path d="M192 136H232V141H192ZM201 122H223V137H201Z" fill="#d2b48c"/><path d="M253 142Q268 122 283 142Z" fill="#ff5a5f"/>
+</svg>
+<div><h3>Sevgilime</h3>
+<p>İki kişilik bir doğum günü macerası. Hatıraları topla, ejderhayı yen, sürprize ulaş. Telefonu yan çevirerek oyna.</p>
+<a class="play" href="sevgilime.html">Oyna</a></div>
 </div>
 </div></section>
 <script>
