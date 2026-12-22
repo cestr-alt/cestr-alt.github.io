@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sevgilime</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+html,body { width:100%; height:100%; overflow:hidden; background:#060612; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color:#fff; }
+
+@media screen and (orientation: portrait) {
+    #rotateMsg { display:flex !important; }
+    #gameContainer { display:none !important; }
+}
+#rotateMsg {
+    display:none; position:fixed; top:0; right:0; bottom:0; left:0; inset:0; z-index:9999;
+    background:#0a0a1a; flex-direction:column; align-items:center; justify-content:center;
+    color:#fff; text-align:center; padding:30px;
+}
+#rotateMsg .phone { font-size:60px; animation:rotatePhone 2s infinite ease-in-out; }
+@keyframes rotatePhone { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(90deg)} }
+
+#gameContainer { position:fixed; top:0; right:0; bottom:0; left:0; inset:0; display:flex; align-items:center; justify-content:center; background:#05050d; }
+#gameWrap { position:relative; width:100%; height:100%; max-width:960px; max-height:540px; background:#000; overflow:hidden; box-shadow:0 0 50px rgba(0,210,255,0.15); aspect-ratio: 16/9; }
+canvas { display:block; width:100%; height:100%; object-fit:contain; }
+
+/* Ekranlar & Paneller */
+.screen {
+    display:none; position:absolute; top:0; right:0; bottom:0; left:0; inset:0; z-index:10;
+    flex-direction:column; align-items:center; justify-content:center;
+    background:linear-gradient(160deg,#0f2027,#203a43,#2c5364);
+    padding:20px; text-align:center; color:#fff; overflow-y:auto;
+}
+.screen.active { display:flex; }
+
+h1 { font-size:32px; font-weight:800; background:linear-gradient(90deg,#00d2ff,#ff7675); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:6px; }
+p.tag { font-size:14px; color:rgba(255,255,255,0.7); margin-bottom:20px; }
+
+.btn {
+    border:none; color:#fff; font-size:14px; font-weight:600;
+    padding:11px 22px; min-width:170px; border-radius:12px; cursor:pointer;
+    margin:5px; box-shadow:0 4px 14px rgba(0,0,0,0.3); transition:all .15s ease;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn:active { transform:scale(0.96); }
+.btn-play { background:linear-gradient(135deg,#00d2ff,#3a7bd5); }
+.btn-sec { background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); }
+
+/* Müzik Düğmesi */
+#bgmToggleBtn {
+    position:absolute; top:12px; right:12px; z-index:50; color:#fff;
+    background:rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.3);
+    border-radius:20px; padding:6px 14px; font-size:12px; cursor:pointer;
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); display:flex; align-items:center; gap:6px;
+}
+
+/* Editör Paneli */
+#editorScreen { justify-content:flex-start; text-align:left; padding:20px; }
+.editor-tabs { display:flex; gap:8px; margin-bottom:15px; flex-wrap:wrap; width:100%; max-width:700px; }
+.tab-btn { padding:8px 14px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.2); border-radius:8px; font-size:12px; cursor:pointer; }
+.tab-btn.active { background:#00d2ff; color:#000; font-weight:700; border-color:#00d2ff; }
+.tab-content { display:none; width:100%; max-width:700px; background:rgba(0,0,0,0.3); border-radius:12px; padding:15px; border:1px solid rgba(255,255,255,0.1); }
+.tab-content.active { display:block; }
+
+.level-group { background:rgba(255,255,255,0.05); border-radius:10px; padding:10px; margin-bottom:10px; border:1px solid rgba(255,255,255,0.1); }
+.level-group-title { font-size:13px; font-weight:700; color:#00d2ff; margin-bottom:8px; }
+.p-row { display:flex; flex-wrap:wrap; gap:8px; }
+.p-card { flex:1; min-width:100px; background:rgba(0,0,0,0.3); border-radius:8px; padding:6px; display:flex; flex-direction:column; align-items:center; gap:4px; border:1px dashed rgba(255,255,255,0.2); }
+.p-card.has { border-style:solid; border-color:#00d2ff; }
+.p-box { width:55px; height:55px; border-radius:6px; background:rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; }
+.p-box img { width:100%; height:100%; object-fit:cover; display:none; }
+.p-box.has img { display:block; }
+.note-input, textarea.text-input { width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); border-radius:6px; color:#fff; padding:6px; font-size:11px; outline:none; }
+textarea.text-input { min-height:80px; resize:vertical; font-family:inherit; }
+
+/* Bölüm Başlangıç Ses Kaydı Modal */
+#levelIntroModal { position:absolute; top:0; right:0; bottom:0; left:0; inset:0; z-index:25; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,0.85); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+#levelIntroModal.active { display:flex; }
+.intro-box { background:linear-gradient(135deg,#1e272c,#2c3e50); border-radius:16px; padding:24px; max-width:360px; text-align:center; border:1px solid rgba(0,210,255,0.3); box-shadow:0 10px 30px rgba(0,0,0,0.5); }
+.intro-box h3 { font-size:20px; color:#00d2ff; margin-bottom:10px; }
+.intro-box p { font-size:13px; color:rgba(255,255,255,0.8); margin-bottom:18px; line-height:1.5; }
+
+/* Oyun İçi Arayüz (UI) */
+#gameUI { position:absolute; top:0; left:0; width:100%; pointer-events:none; z-index:5; padding:10px 150px 10px 10px; display:none; justify-content:space-between; align-items:center; }
+#gameUI span { background:rgba(0,0,0,0.6); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); padding:6px 12px; border-radius:8px; font-size:12px; font-weight:600; color:#fff; border:1px solid rgba(255,255,255,0.1); }
+
+#holdHandsBtn {
+    position:absolute; top:50px; left:50%; transform:translateX(-50%);
+    z-index:6; background:linear-gradient(135deg,#ff7675,#d63031); color:#fff;
+    padding:8px 16px; border-radius:20px; font-size:12px; font-weight:700;
+    box-shadow:0 4px 15px rgba(214,48,49,0.5); cursor:pointer; display:none;
+    animation:pulse 1.5s infinite; border:none;
+}
+@keyframes pulse { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.08);} }
+
+#controls { position:absolute; bottom:0; left:0; width:100%; z-index:5; display:none; justify-content:space-between; align-items:flex-end; padding:0 15px 15px; pointer-events:none; }
+.ctrl-btn { width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.15); border:2px solid rgba(255,255,255,0.3); color:#fff; font-size:20px; display:flex; align-items:center; justify-content:center; pointer-events:auto; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+.ctrl-btn:active { background:rgba(255,255,255,0.35); transform:scale(0.95); }
+.ctrl-group { display:flex; gap:10px; }
+
+#btnAttack {
+    display:none; background:linear-gradient(135deg,#e74c3c,#c0392b);
+    border-color:#ff7675; font-weight:bold; font-size:22px;
+    box-shadow:0 0 15px rgba(231,76,60,0.6);
+}
+
+/* Anı Açılır Penceresi */
+#memoryPopup, #secretMemoryModal { position:absolute; top:0; right:0; bottom:0; left:0; inset:0; z-index:30; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,0.8); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+#memoryPopup.active, #secretMemoryModal.active { display:flex; }
+.mem-box { background:linear-gradient(135deg,#1a1a2e,#2d1b4e); border-radius:18px; padding:20px; max-width:300px; text-align:center; border:1px solid rgba(255,215,0,0.4); box-shadow:0 0 30px rgba(255,215,0,0.2); }
+.mem-box img { width:100%; height:180px; object-fit:cover; border-radius:12px; margin-bottom:12px; display:none; }
+.mem-box p { font-size:13px; line-height:1.5; color:#fff; font-weight:500; }
+
+/* Fotoğraf Albümü Ekranı */
+#albumScreen { background:#0a0a16; justify-content:flex-start; padding:20px; }
+.album-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:12px; width:100%; max-width:800px; margin-top:15px; }
+.album-card { background:rgba(255,255,255,0.06); border-radius:10px; padding:8px; text-align:center; border:1px solid rgba(255,255,255,0.15); }
+.album-card img { width:100%; height:90px; object-fit:cover; border-radius:6px; margin-bottom:6px; }
+.album-card p { font-size:10px; color:rgba(255,255,255,0.8); line-height:1.3; }
+
+/* Yıldızlı Gökyüzü & Daktilo Mektup Ekranı */
+#starryScreen { background:radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%); flex-direction:column; justify-content:center; padding:30px; }
+#letterBox { max-width:600px; background:rgba(0,0,0,0.5); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-radius:16px; padding:25px; border:1px solid rgba(255,255,255,0.2); text-align:left; line-height:1.8; font-size:14px; position:relative; min-height:180px; }
+#typewriterText { white-space:pre-wrap; color:#f1f2f6; }
+.cursor { display:inline-block; width:8px; height:16px; background:#00d2ff; margin-left:3px; animation:blink .8s infinite; vertical-align:middle; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* Final Kutlama Ekranı */
+#finalScreen { background:linear-gradient(135deg,#2d3436,#d63031,#6c5ce7); text-align:center; }
+
+.toast { position:absolute; bottom:60px; left:50%; transform:translateX(-50%) translateY(200px); background:rgba(0,0,0,0.9); color:#fff; padding:8px 18px; border-radius:20px; font-size:12px; transition:transform .3s; z-index:300; pointer-events:none; text-align:center; border:1px solid rgba(255,255,255,0.2); }
+.toast.show { transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="rotateMsg">
+    <div class="phone">📱</div>
+    <p>Lütfen telefonunuzu yatay çevirin</p>
+</div>
+
+<div id="gameContainer">
+<div id="gameWrap">
+
+<button id="bgmToggleBtn" onclick="toggleBGM()">🎵 Müzik: Açık</button>
+
+<canvas id="c" width="960" height="540"></canvas>
+
+<!-- Ana Menü -->
+<div class="screen active" id="startScreen">
+    <h1>Sevgilime</h1>
+    <p class="tag">Birlikte Geçirdiğimiz Her An Özel 💖</p>
+    <button class="btn btn-play" onclick="startFullGame()">▶️ Oyuna Başla</button>
+    <button class="btn btn-sec" onclick="show('editorScreen');initEditorUI();">🛠️ Anıları & Sesleri Düzenle</button>
+    <button class="btn btn-sec" onclick="location.href='./'">🏠 Siteye Dön</button>
+</div>
+
+<!-- Editör / Ayarlar Ekranı -->
+<div class="screen" id="editorScreen">
+    <div style="display:flex; justify-content:space-between; width:100%; max-width:700px; align-items:center; margin-bottom:12px;">
+        <h2 style="font-size:18px;">🛠️ Özel Oyun Editörü</h2>
+        <button class="btn btn-play" style="padding:6px 14px; min-width:auto; font-size:12px; margin-right:120px;" onclick="saveEditorData()">💾 Kaydet & Çık</button>
+    </div>
+    <p style="font-size:12px; color:rgba(255,255,255,0.7); width:100%; max-width:700px; margin-bottom:12px;">Buraya eklediklerin yalnızca bu cihazdaki bu tarayıcıda kalır, siteye yüklenmez.</p>
+    
+    <div class="editor-tabs">
+        <div class="tab-btn active" onclick="switchTab('tabPhotos')">📸 17 Fotoğraf</div>
+        <div class="tab-btn" onclick="switchTab('tabVoices')">🎙️ Bölüm Sesleri</div>
+        <div class="tab-btn" onclick="switchTab('tabMusic')">🎵 Arka Plan Müziği</div>
+        <div class="tab-btn" onclick="switchTab('tabSecret')">🔐 Gizli Hatıra</div>
+        <div class="tab-btn" onclick="switchTab('tabLetter')">✍️ Final Mektubu</div>
+    </div>
+
+    <!-- Tab: Fotoğraflar -->
+    <div class="tab-content active" id="tabPhotos">
+        <div id="photoGroupsContainer"></div>
+    </div>
+
+    <!-- Tab: Bölüm Ses Kayıtları -->
+    <div class="tab-content" id="tabVoices">
+        <p style="font-size:12px; color:rgba(255,255,255,0.7); margin-bottom:12px;">Her bölümün başında sevgiline özel ses kaydı çalsın:</p>
+        <div id="voiceControlsContainer"></div>
+    </div>
+
+    <!-- Tab: Müzik -->
+    <div class="tab-content" id="tabMusic">
+        <p style="font-size:12px; margin-bottom:10px;">Oyun boyunca çalacak özel bir MP3 yükleyebilirsin:</p>
+        <input type="file" id="bgmFileInput" accept="audio/*" onchange="handleBGMUpload(this.files[0])" style="font-size:12px;">
+        <p id="bgmStatus" style="font-size:11px; color:#00d2ff; margin-top:8px;"></p>
+    </div>
+
+    <!-- Tab: Gizli Hatıra -->
+    <div class="tab-content" id="tabSecret">
+        <p style="font-size:12px; margin-bottom:10px;">Fotoğrafların hepsi toplanırsa açılacak gizli sürpriz:</p>
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+            <div class="p-box" id="secretBox" onclick="document.getElementById('secretFileInp').click()">
+                <span>📷</span><img id="secretImgPreview" src="">
+            </div>
+            <input type="file" id="secretFileInp" accept="image/*" style="display:none" onchange="handleSecretImgUpload(this.files[0])">
+            <span style="font-size:11px; color:rgba(255,255,255,0.6);">Gizli Fotoğraf Yükle</span>
+        </div>
+        <textarea id="secretMsgInput" class="text-input" placeholder="Gizli hatıra mesajı..."></textarea>
+    </div>
+
+    <!-- Tab: Mektup -->
+    <div class="tab-content" id="tabLetter">
+        <p style="font-size:12px; margin-bottom:8px;">Yıldızlı gökyüzü finalinde daktilo efektiyle yazılacak kişisel mektubun:</p>
+        <textarea id="finalLetterInput" class="text-input" style="min-height:140px;" placeholder="Sevgilime mektup..."></textarea>
+    </div>
+</div>
+
+<!-- Bölüm Başlangıç Modal -->
+<div id="levelIntroModal">
+    <div class="intro-box">
+        <h3 id="introTitle">1. Bölüm</h3>
+        <p id="introDesc">Bölüm hikayesi...</p>
+        <div id="introVoiceArea" style="margin-bottom:15px; display:none;">
+            <button class="btn btn-sec" style="font-size:12px; padding:6px 12px; min-width:auto;" onclick="playCurrentLevelVoice()">▶️ Sesli Mesajı Dinle 🎙️</button>
+        </div>
+        <button class="btn btn-play" onclick="closeIntroAndStart()">Maceraya Başla ➡️</button>
+    </div>
+</div>
+
+<!-- Oyun İçi UI -->
+<div id="gameUI">
+    <span id="uiLevel">Bölüm 1</span>
+    <span>❤️ Hatıra: <b id="uiMem">0</b> / <b id="uiTotal">0</b></span>
+</div>
+
+<button id="holdHandsBtn" onclick="triggerHoldHands()">❤️ Elimi Tut</button>
+
+<!-- Dokunmatik Kontroller -->
+<div id="controls">
+    <div class="ctrl-group">
+        <div class="ctrl-btn" id="btnLeft">◀️</div>
+        <div class="ctrl-btn" id="btnRight">▶️</div>
+    </div>
+    <div class="ctrl-group">
+        <div class="ctrl-btn" id="btnAttack">⚔️</div>
+        <div class="ctrl-btn" id="btnJump">⬆️</div>
+    </div>
+</div>
+
+<!-- Anı Penceresi -->
+<div id="memoryPopup" onclick="closeMemory()">
+    <div class="mem-box" onclick="event.stopPropagation()">
+        <img id="memImg" src="" alt="Anı">
+        <p id="memText"></p>
+        <button class="btn btn-play" style="margin-top:12px; width:100%; font-size:12px;" onclick="closeMemory()">Kalbine Sakla ❤️</button>
+    </div>
+</div>
+
+<!-- Gizli Hatıra Modal -->
+<div id="secretMemoryModal">
+    <div class="mem-box" style="border-color:#ffd700;" onclick="event.stopPropagation()">
+        <div style="font-size:30px; margin-bottom:5px;">🔐✨</div>
+        <h3 style="color:#ffd700; font-size:16px; margin-bottom:8px;">Gizli Hatıra Açıldı!</h3>
+        <img id="secretMemImg" src="" style="display:none; width:100%; height:150px; object-fit:cover; border-radius:8px; margin-bottom:8px;">
+        <p id="secretMemText" style="font-size:12px; line-height:1.4;"></p>
+        <button class="btn btn-play" style="margin-top:12px; width:100%;" onclick="closeSecretModal()">Albümle Devam Et 📸</button>
+    </div>
+</div>
+
+<!-- Fotoğraf Albümü Ekranı -->
+<div class="screen" id="albumScreen">
+    <h2 style="font-size:22px; color:#ffd700;">📸 Anı Albümümüz</h2>
+    <p style="font-size:12px; color:rgba(255,255,255,0.7);">Birlikte topladığımız tüm güzel hatıralar...</p>
+    <div class="album-grid" id="albumGrid"></div>
+    <button class="btn btn-play" style="margin-top:20px;" onclick="startStarryNight()">Yıldızlı Gökyüzüne Geç 🌌</button>
+</div>
+
+<!-- Yıldızlı Gökyüzü & Daktilo Mektup Ekranı -->
+<div class="screen" id="starryScreen">
+    <div id="letterBox">
+        <div id="typewriterText"></div><span class="cursor" id="typeCursor"></span>
+    </div>
+    <button class="btn btn-play" id="btnSkipLetter" style="margin-top:15px; display:none;" onclick="finishLetterInstantly()">Tamamını Gör ✨</button>
+    <button class="btn btn-play" id="btnToFinal" style="margin-top:15px; display:none;" onclick="showFinalMessage()">Son Mesaja Geç ❤️</button>
+</div>
+
+<!-- Final Mesaj Ekranı -->
+<div class="screen" id="finalScreen">
+    <div style="font-size:50px; margin-bottom:10px;">🎂❤️✨</div>
+    <h1 style="font-size:28px; color:#ffd700;">İyi Ki Doğdun Sevgilim!</h1>
+    <p style="font-size:15px; margin:15px 0 25px; line-height:1.6; max-width:480px;">
+        Seni çok seviyorum.<br>
+        <span style="font-size:13px; color:rgba(255,255,255,0.8);">"Bu oyunun sonu olabilir ama bizim güzel hikâyemizin asla."</span>
+    </p>
+    <button class="btn btn-play" onclick="show('startScreen')">🏠 Ana Menüye Dön</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+</div></div>
+
+<script>
+// --- İNDEXEDDB & LOCALSTORAGE YÖNETİMİ ---
+const LS_KEY = 'sanaDogru_data_v17';
+let db = null;
+
+function initDB(){
+    return new Promise((resolve) => {
+        let done = false;
+        const finish = () => { if(!done){ done = true; resolve(); } };
+        try {
+            const req = indexedDB.open('SanaDogruMediaDB', 1);
+            req.onupgradeneeded = e => {
+                const d = e.target.result;
+                if(!d.objectStoreNames.contains('media')) d.createObjectStore('media');
+            };
+            req.onsuccess = e => {
+                db = e.target.result;
+                db.onclose = () => { db = null; };
+                db.onversionchange = () => { try { db.close(); } catch(err){} db = null; };
+                finish();
+            };
+            req.onerror = () => finish();
+            req.onblocked = () => finish();
+            setTimeout(finish, 1500);
+        } catch(e){ finish(); }
+    });
+}
+
+function dbSave(key, blobData){
+    try {
+        if(!db) return;
+        const tx = db.transaction('media', 'readwrite');
+        tx.objectStore('media').put(blobData, key);
+    } catch(e){}
+}
+
+function dbGet(key){
+    return new Promise((resolve) => {
+        let done = false;
+        const finish = v => { if(!done){ done = true; resolve(v); } };
+        try {
+            if(!db) return finish(null);
+            const tx = db.transaction('media', 'readonly');
+            const req = tx.objectStore('media').get(key);
+            req.onsuccess = () => finish(req.result);
+            req.onerror = () => finish(null);
+            tx.onabort = () => finish(null);
+            tx.onerror = () => finish(null);
+            setTimeout(() => finish(null), 2000);
+        } catch(e){ finish(null); }
+    });
+}
+
+const LEVEL_PHOTO_COUNTS = [3, 3, 5, 3, 3];
+const TOTAL_PHOTOS = 17;
+
+let appData = {
+    photos: Array.from({length: TOTAL_PHOTOS}, () => ({img:'', note:''})),
+    secretImg: '',
+    secretMsg: 'Bunu bulabileceğini biliyordum. Çünkü sen benim için bütün bu anıların en güzelisin. ❤️',
+    finalLetter: 'Hayatıma girdiğin günden beri bazı şeylerin ne kadar güzel değişebileceğini öğrendim...\n\nSeninle yürüdüğüm her yol, geçirdiğim her an paha biçilemez. İyi ki doğdun, iyi ki benimlesin meleğim!',
+    bgmEnabled: true
+};
+
+let photoImages = Array.from({length: TOTAL_PHOTOS}, () => new Image());
+let secretImageObj = new Image();
+
+function loadSavedData(){
+    try {
+        const local = localStorage.getItem(LS_KEY);
+        if(local) {
+            const parsed = JSON.parse(local);
+            appData = Object.assign(appData, parsed);
+            for(let i=0; i<TOTAL_PHOTOS; i++){
+                if(appData.photos[i] && appData.photos[i].img){
+                    photoImages[i] = new Image();
+                    photoImages[i].src = appData.photos[i].img;
+                }
+            }
+            if(appData.secretImg){
+                secretImageObj = new Image();
+                secretImageObj.src = appData.secretImg;
+            }
+        }
+    } catch(e){}
+    updateBGMBtnText();
+}
+
+function saveData(){
+    try {
+        localStorage.setItem(LS_KEY, JSON.stringify(appData));
+        toast('💾 Değişiklikler kaydedildi!');
+    } catch(e) {
+        toast('⚠️ Depolama sınırı aşıldı.');
+    }
+}
+
+// --- SES SİSTEMİ ---
+let audioCtx = null;
+let bgmAudioEl = new Audio(); bgmAudioEl.loop = true;
+let voiceAudioEl = new Audio();
+
+function safePlay(el){
+    try { const p = el.play(); if(p && p.catch) p.catch(()=>{}); } catch(e){}
+}
+
+// iOS: ses ancak kullanıcı dokunuşuyla açılabilir. İlk dokunuşta sesi/müziği hazırla.
+function unlockAudioOnce(){
+    try { getAudioContext(); } catch(e){}
+    if(appData.bgmEnabled && bgmAudioEl.src && bgmAudioEl.paused) safePlay(bgmAudioEl);
+}
+['touchend','click'].forEach(ev => document.addEventListener(ev, unlockAudioOnce, {passive:true}));
+
+// iOS: bazı cihazlarda dokunuş "click" üretmeyebiliyor. Düğmelere kısa dokunuşu doğrudan tıklamaya çevir.
+(function(){
+    let tStart = null;
+    function tapTarget(el){
+        if(!el || !el.closest) return null;
+        if(el.closest('.ctrl-btn, input, textarea, select, label')) return null;
+        return el.closest('button, [onclick], .btn, .tab-btn, .p-box');
+    }
+    document.addEventListener('touchstart', e => {
+        if(e.touches.length !== 1){ tStart = null; return; }
+        const t = e.touches[0];
+        tStart = { x:t.clientX, y:t.clientY, time:Date.now(), el:e.target };
+    }, {passive:true});
+    document.addEventListener('touchend', e => {
+        const st = tStart; tStart = null;
+        if(!st || e.touches.length) return;
+        const t = e.changedTouches[0];
+        if(!t) return;
+        if(Math.abs(t.clientX - st.x) > 12 || Math.abs(t.clientY - st.y) > 12 || Date.now() - st.time > 800) return;
+        if(!tapTarget(st.el)) return;
+        if(e.cancelable) e.preventDefault();
+        st.el.click();
+    }, {passive:false});
+})();
+
+function getAudioContext(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+}
+
+function playTone(freq, dur, type='sine', vol=0.1){
+    try {
+        const c = getAudioContext(), o = c.createOscillator(), g = c.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(); o.stop(c.currentTime + dur);
+    } catch(e){}
+}
+
+function playJump(){ playTone(380, 0.08, 'sine', 0.1); }
+function playCollect(){ playTone(523, 0.1, 'sine', 0.1); setTimeout(()=>playTone(659, 0.12, 'sine', 0.1), 90); }
+function playHoldHands(){ playTone(440, 0.12, 'triangle', 0.1); setTimeout(()=>playTone(587, 0.15, 'triangle', 0.1), 100); }
+function playLevelUp(){ [262, 330, 392, 523, 659].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'triangle', 0.08), i*120)); }
+function playCakeLight(){ [300, 400, 500, 600, 800].forEach((f, i) => setTimeout(() => playTone(f, 0.15, 'sine', 0.1), i*100)); }
+
+async function loadBGMFromDB(){
+    try {
+        const blob = await dbGet('bgMusic');
+        if(blob){
+            bgmAudioEl.src = URL.createObjectURL(blob);
+            if(appData.bgmEnabled) safePlay(bgmAudioEl);
+        }
+    } catch(e){}
+}
+
+function toggleBGM(){
+    getAudioContext();
+    appData.bgmEnabled = !appData.bgmEnabled;
+    updateBGMBtnText();
+    saveData();
+    if(appData.bgmEnabled){
+        if(bgmAudioEl.src) safePlay(bgmAudioEl);
+    } else {
+        bgmAudioEl.pause();
+    }
+}
+
+function updateBGMBtnText(){
+    document.getElementById('bgmToggleBtn').textContent = appData.bgmEnabled ? '🎵 Müzik: Açık' : '🔇 Müzik: Kapalı';
+}
+
+async function handleBGMUpload(file){
+    if(!file) return;
+    dbSave('bgMusic', file);
+    bgmAudioEl.src = URL.createObjectURL(file);
+    if(appData.bgmEnabled) safePlay(bgmAudioEl);
+    document.getElementById('bgmStatus').textContent = '✅ Müzik yüklendi: ' + file.name;
+}
+
+// --- EDITÖR ARAYÜZÜ ---
+function switchTab(tabId){
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+}
+
+function initEditorUI(){
+    const container = document.getElementById('photoGroupsContainer');
+    container.innerHTML = '';
+    let globalIdx = 0;
+    const levelNames = ["1. Bölüm - İlk Adım", "2. Bölüm - Buluşmalarımız", "3. Bölüm - Yolculuğumuz", "4. Bölüm - Geleceğimiz & Ejderha Savaşı", "5. Bölüm - Doğum Günü Sürprizi"];
+    
+    for(let l=0; l<5; l++){
+        const count = LEVEL_PHOTO_COUNTS[l];
+        const grp = document.createElement('div');
+        grp.className = 'level-group';
+        grp.innerHTML = `<div class="level-group-title">📌 ${levelNames[l]} (${count} Fotoğraf)</div><div class="p-row" id="pRow${l}"></div>`;
+        container.appendChild(grp);
+        
+        const row = grp.querySelector(`#pRow${l}`);
+        for(let k=0; k<count; k++){
+            const idx = globalIdx;
+            const item = appData.photos[idx] || {img:'', note:''};
+            const card = document.createElement('div');
+            card.className = 'p-card' + (item.img ? ' has' : '');
+            card.innerHTML = `
+                <div class="p-box ${item.img?'has':''}" id="pBox${idx}" onclick="document.getElementById('fileInp${idx}').click()">
+                    <span>📷</span>
+                    <img id="pImg${idx}" src="${item.img||''}" style="${item.img?'display:block':''}">
+                </div>
+                <input type="text" class="note-input" id="noteInp${idx}" placeholder="Özel Not...">
+                <input type="file" id="fileInp${idx}" accept="image/*" style="display:none">
+            `;
+            row.appendChild(card);
+            card.querySelector(`#noteInp${idx}`).value = item.note || '';
+            card.querySelector(`#fileInp${idx}`).onchange = (e) => handlePhotoFile(idx, e.target.files[0]);
+            globalIdx++;
+        }
+    }
+
+    const voiceContainer = document.getElementById('voiceControlsContainer');
+    voiceContainer.innerHTML = '';
+    for(let l=0; l<5; l++){
+        const vDiv = document.createElement('div');
+        vDiv.className = 'level-group';
+        vDiv.innerHTML = `
+            <div class="level-group-title">${levelNames[l]} Ses Kaydı</div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <button class="btn btn-sec" style="font-size:11px; padding:5px 10px; min-width:auto;" onclick="startRecording(${l})">🎙️ Kaydet</button>
+                <button class="btn btn-sec" style="font-size:11px; padding:5px 10px; min-width:auto;" id="btnStopRec${l}" disabled onclick="stopRecording(${l})">⏹️ Durdur</button>
+                <input type="file" accept="audio/*" id="voiceFileInp${l}" style="display:none" onchange="uploadVoiceFile(${l}, this.files[0])">
+                <button class="btn btn-sec" style="font-size:11px; padding:5px 10px; min-width:auto;" onclick="document.getElementById('voiceFileInp${l}').click()">📁 Yükle</button>
+                <button class="btn btn-sec" style="font-size:11px; padding:5px 10px; min-width:auto;" onclick="playVoiceFromDB(${l})">▶️ Dinle</button>
+                <span id="voiceStatus${l}" style="font-size:10px; color:#00d2ff;"></span>
+            </div>
+        `;
+        voiceContainer.appendChild(vDiv);
+        checkVoiceStatus(l);
+    }
+
+    document.getElementById('secretMsgInput').value = appData.secretMsg || '';
+    document.getElementById('finalLetterInput').value = appData.finalLetter || '';
+    if(appData.secretImg){
+        document.getElementById('secretImgPreview').src = appData.secretImg;
+        document.getElementById('secretBox').classList.add('has');
+    }
+}
+
+function handlePhotoFile(idx, file){
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+            const cnv = document.createElement('canvas');
+            const maxDim = 180;
+            let w = img.width, h = img.height;
+            if(w > h){ if(w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; } }
+            else { if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; } }
+            cnv.width = w; cnv.height = h;
+            cnv.getContext('2d').drawImage(img, 0, 0, w, h);
+            const url = cnv.toDataURL('image/jpeg', 0.6);
+            
+            appData.photos[idx].img = url;
+            photoImages[idx] = new Image(); photoImages[idx].src = url;
+            
+            document.getElementById(`pImg${idx}`).src = url;
+            document.getElementById(`pImg${idx}`).style.display = 'block';
+            document.getElementById(`pBox${idx}`).classList.add('has');
+            toast(`✅ ${idx+1}. Fotoğraf yüklendi`);
+        };
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function handleSecretImgUpload(file){
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        appData.secretImg = ev.target.result;
+        secretImageObj = new Image(); secretImageObj.src = ev.target.result;
+        document.getElementById('secretImgPreview').src = ev.target.result;
+        document.getElementById('secretBox').classList.add('has');
+        toast('✅ Gizli fotoğraf yüklendi!');
+    };
+    reader.readAsDataURL(file);
+}
+
+let mediaRecorders = {}, audioChunks = {};
+
+async function startRecording(lvlIdx){
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorders[lvlIdx] = new MediaRecorder(stream);
+        audioChunks[lvlIdx] = [];
+        
+        mediaRecorders[lvlIdx].ondataavailable = e => audioChunks[lvlIdx].push(e.data);
+        mediaRecorders[lvlIdx].onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(audioChunks[lvlIdx], { type: mediaRecorders[lvlIdx].mimeType || 'audio/webm' });
+            dbSave('voice_' + lvlIdx, blob);
+            document.getElementById(`voiceStatus${lvlIdx}`).textContent = '✅ Kaydedildi';
+            toast(`${lvlIdx+1}. Bölüm ses kaydı saklandı!`);
+        };
+        mediaRecorders[lvlIdx].start();
+        document.getElementById(`btnStopRec${lvlIdx}`).disabled = false;
+        document.getElementById(`voiceStatus${lvlIdx}`).textContent = '🔴 Kaydediliyor...';
+    } catch(e) {
+        toast('❌ Mikrofon izni alınamadı.');
+    }
+}
+
+function stopRecording(lvlIdx){
+    if(mediaRecorders[lvlIdx] && mediaRecorders[lvlIdx].state !== 'inactive'){
+        mediaRecorders[lvlIdx].stop();
+        document.getElementById(`btnStopRec${lvlIdx}`).disabled = true;
+    }
+}
+
+function uploadVoiceFile(lvlIdx, file){
+    if(!file) return;
+    dbSave('voice_' + lvlIdx, file);
+    document.getElementById(`voiceStatus${lvlIdx}`).textContent = '✅ Yüklendi';
+    toast(`${lvlIdx+1}. Bölüm sesi yüklendi!`);
+}
+
+async function checkVoiceStatus(lvlIdx){
+    const blob = await dbGet('voice_' + lvlIdx);
+    if(blob) document.getElementById(`voiceStatus${lvlIdx}`).textContent = '✅ Kayıt var';
+}
+
+async function playVoiceFromDB(lvlIdx){
+    const blob = await dbGet('voice_' + lvlIdx);
+    if(blob){
+        voiceAudioEl.src = URL.createObjectURL(blob);
+        voiceAudioEl.play();
+    } else {
+        toast('⚠️ Bu bölüm için ses kaydı yok.');
+    }
+}
+
+function saveEditorData(){
+    for(let i=0; i<TOTAL_PHOTOS; i++){
+        const inp = document.getElementById(`noteInp${i}`);
+        if(inp) appData.photos[i].note = inp.value;
+    }
+    appData.secretMsg = document.getElementById('secretMsgInput').value;
+    appData.finalLetter = document.getElementById('finalLetterInput').value;
+    saveData();
+    show('startScreen');
+}
+
+// --- OYUN MOTORU & FİZİK ---
+const W = 960, H = 540;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const GRAVITY = 0.5, JUMP = -10.5, FRICTION = 0.85;
+
+let currentLevel = 0, gameRunning = false, collectedMemories = 0;
+
+// Orijinal Karakter Nesneleri (Girl: Ana Oyuncu x=60, Boy: Takip Eden Oyuncu x=30)
+let girlChar = { x:60, y:0, vx:0, vy:0, w:28, h:44, grounded:false, dir:1 };
+let boyChar  = { x:30, y:0, vx:0, vy:0, w:28, h:46, grounded:false, dir:1 };
+
+let playerHistory = [];
+let busObject1 = null, redCar1 = null, redCar2 = null;
+let isBusBoarded = false, isCar1Boarded = false, isCar2Boarded = false;
+let cakeObject = null;
+
+// NPC Ve Hayvan Listesi
+let npcs = [];
+
+// Ejderha Savaş Durumu
+let dragonDefeated = false;
+let isDragonFightActive = false;
+let dragonHP = 12;
+let MAX_DRAGON_HP = 12;
+let dragonFlashTimer = 0;
+let attackAnimTimer = 0;
+
+let cam = { x:0, y:0 };
+let platforms = [], memories = [], particles = [], confettiParticles = [], dragonFireParticles = [];
+let animFrameId = null;
+
+const keys = { left:false, right:false, up:false, attack:false };
+
+window.addEventListener('keydown', e => {
+    if(e.target.closest && e.target.closest('input, textarea')) return;
+    getAudioContext();
+    if(e.code==='ArrowLeft'||e.code==='KeyA') keys.left=true;
+    if(e.code==='ArrowRight'||e.code==='KeyD') keys.right=true;
+    if(e.code==='ArrowUp'||e.code==='KeyW') keys.up=true;
+    if(e.code==='Space'||e.code==='KeyF'){ e.preventDefault(); triggerAttackAction(); }
+});
+window.addEventListener('keyup', e => {
+    if(e.code==='ArrowLeft'||e.code==='KeyA') keys.left=false;
+    if(e.code==='ArrowRight'||e.code==='KeyD') keys.right=false;
+    if(e.code==='ArrowUp'||e.code==='KeyW') keys.up=false;
+});
+
+function setupTouchControls(){
+    const bind = (el, action) => {
+        if(!el) return;
+        const start = e => { e.preventDefault(); getAudioContext(); action(true); };
+        const end = e => { e.preventDefault(); action(false); };
+        el.addEventListener('touchstart', start, {passive:false});
+        el.addEventListener('touchend', end, {passive:false});
+        el.addEventListener('touchcancel', end, {passive:false});
+        el.addEventListener('mousedown', () => { getAudioContext(); action(true); });
+        el.addEventListener('mouseup', () => action(false));
+        el.addEventListener('mouseleave', () => action(false));
+    };
+    bind(document.getElementById('btnLeft'), v => keys.left = v);
+    bind(document.getElementById('btnRight'), v => keys.right = v);
+    bind(document.getElementById('btnJump'), v => keys.up = v);
+    
+    const attackBtn = document.getElementById('btnAttack');
+    attackBtn.addEventListener('touchstart', e => { e.preventDefault(); getAudioContext(); triggerAttackAction(); }, {passive:false});
+    attackBtn.addEventListener('mousedown', () => { getAudioContext(); triggerAttackAction(); });
+}
+setupTouchControls();
+
+function getLevelDefs(){
+    const gy = H - 55;
+    return [
+        { title: "1. Bölüm - İlk Adım", bg: ['#1e272c', '#34495e'], gy: gy,
+          msg: "İlk tanıştığımız o özel an...\nSeninle her şey burada başladı.",
+          platforms: [
+            {x:0,y:0,w:220,h:55,type:'ground'}, {x:260,y:-45,w:80,h:15}, {x:380,y:-85,w:80,h:15},
+            {x:520,y:-60,w:85,h:15}, {x:660,y:-100,w:80,h:15}, {x:800,y:0,w:180,h:55,type:'ground'}
+          ], exitX: 900 },
+          
+        { title: "2. Bölüm - Buluşmalarımız", bg: ['#1b2a38', '#2c3e50'], gy: gy, isLibraryBuilding:true,
+          msg: "Çukurova Kütüphanesi'nde buluşuyoruz, ardından mekanları gezip barda eğleniyor ve engelleri aşıyoruz!",
+          platforms: [
+            {x:0,y:0,w:320,h:55,type:'ground'},
+            {x:320,y:0,w:650,h:55,type:'ground', style:'indoorFloor'},
+            {x:420,y:-18,w:80,h:18,style:'desk'}, {x:580,y:-18,w:80,h:18,style:'desk'}, {x:740,y:-18,w:80,h:18,style:'desk'},
+            {x:970,y:0,w:250,h:55,type:'ground'},
+            {x:1220,y:0,w:400,h:55,type:'ground', style:'barFloor'},
+            {x:1300,y:-18,w:80,h:18,style:'barDesk'}, {x:1460,y:-18,w:80,h:18,style:'barDesk'},
+            {x:1620,y:0,w:120,h:55,type:'ground'},
+            {x:1780,y:-45,w:80,h:15}, {x:1900,y:-85,w:80,h:15}, {x:2020,y:-50,w:80,h:15},
+            {x:2140,y:0,w:300,h:55,type:'ground'}
+          ], exitX: 2360 },
+          
+        { title: "3. Bölüm - Yolculuğumuz", bg: ['#1e272c', '#2c3e50'], gy: gy, isJourney:true,
+          msg: "Otobüsle Mersin Sahil'e, ardından Kırmızı Araba ile muhteşem Dağ Yürüyüşü'ne çıkıyoruz!",
+          platforms: [
+            {x:0,y:0,w:500,h:55,type:'ground', style:'busStop'},
+            {x:1100,y:0,w:850,h:55,type:'ground', style:'beach'},
+            {x:2400,y:0,w:1000,h:55,type:'ground', style:'mountainTrail'},
+            {x:2550,y:-45,w:80,h:15}, {x:2700,y:-85,w:80,h:15}, {x:2850,y:-50,w:80,h:15}, {x:3000,y:-90,w:80,h:15},
+            {x:3800,y:0,w:350,h:55,type:'ground'}
+          ], exitX: 4080 },
+          
+        { title: "4. Bölüm - Geleceğimiz & Ejderha Savaşı", bg: ['#1c0a27', '#4a1236'], gy: gy, isDragonLevel:true,
+          msg: "İlerle ve ejderhanın yanına yaklaş! Ejderha ile karşılaşınca Karakter öne geçip kılıç ve kalkanıyla savaşacak! Ejderhayı yendikten sonra kontrol tekrar sende olacak!",
+          platforms: [
+            {x:0,y:0,w:720,h:55,type:'ground', style:'dragonPlain'},
+            {x:800,y:-45,w:85,h:15},
+            {x:940,y:-85,w:85,h:15},
+            {x:1080,y:-50,w:90,h:15},
+            {x:1240,y:0,w:300,h:55,type:'ground', style:'dragonPlain'},
+            {x:1580,y:-55,w:85,h:15},
+            {x:1720,y:-95,w:85,h:15},
+            {x:1880,y:0,w:450,h:55,type:'ground', style:'dragonPlain'}
+          ], exitX: 2250 },
+          
+        { title: "5. Bölüm - Doğum Günü Sürprizi", bg: ['#3d0c1e', '#881b3a'], gy: gy, isFinalLevel:true,
+          msg: "Ve son adım! İyi ki doğdun meleğim...\nSeni büyük bir sürpriz bekliyor!",
+          platforms: [
+            {x:0,y:0,w:220,h:55,type:'ground'}, {x:260,y:-45,w:85,h:15}, {x:390,y:-85,w:85,h:15},
+            {x:520,y:-55,w:85,h:15}, {x:650,y:-95,w:85,h:15}, {x:790,y:0,w:220,h:55,type:'ground'}
+          ], cakeX: 910 }
+    ];
+}
+
+function getGlobalPhotoStartIndex(lvlIdx){
+    let sum = 0;
+    for(let i=0; i<lvlIdx; i++) sum += LEVEL_PHOTO_COUNTS[i];
+    return sum;
+}
+
+function loadLevel(idx){
+    currentLevel = idx;
+    const levelDefs = getLevelDefs();
+    const L = levelDefs[idx]; const gy = L.gy;
+    
+    // Orijinal Başlangıç Pozisyonları
+    girlChar.x = 60; girlChar.y = gy - girlChar.h - 5; girlChar.vx = 0; girlChar.vy = 0;
+    boyChar.x = 30; boyChar.y = gy - boyChar.h - 5; boyChar.vx = 0; boyChar.vy = 0;
+    
+    playerHistory = [];
+    isBusBoarded = false; isCar1Boarded = false; isCar2Boarded = false;
+    cam.x = 0; cam.y = 0;
+    
+    dragonDefeated = false;
+    isDragonFightActive = false;
+    dragonHP = MAX_DRAGON_HP;
+    dragonFlashTimer = 0;
+    attackAnimTimer = 0;
+    confettiParticles = [];
+
+    document.getElementById('btnAttack').style.display = 'none';
+
+    platforms = [];
+    L.platforms.forEach(p => platforms.push({x:p.x, y:gy+p.y, w:p.w, h:p.h, type:p.type||'platform', style:p.style}));
+    
+    busObject1 = L.isJourney ? { x: 380, y: gy - 48, w: 100, h: 48, label:'MERSİN' } : null;
+    redCar1 = L.isJourney ? { x: 1820, y: gy - 38, w: 90, h: 38, label:'DAĞA GİT 🚗' } : null;
+    redCar2 = L.isJourney ? { x: 3300, y: gy - 38, w: 90, h: 38, label:'HARİTAYA DÖN 🚗' } : null;
+    
+    cakeObject = L.isFinalLevel ? { x: L.cakeX, y: gy - 50, w: 50, h: 50, lit: false } : null;
+    
+    // NPC ve Hayvan Yerleşimleri (Ağırlıklı Kediler!)
+    npcs = [];
+    if(idx === 0){ // 1. Bölüm
+        npcs.push({ x: 140, y: gy - 20, type: 'cat', color: '#e67e22', talk: 'Miyav! Hoş geldiniz 🐾' }); // Turuncu Sarmal
+        npcs.push({ x: 280, y: gy - 65, type: 'cat', color: '#333333', talk: 'Miyav~ 🐾' }); // Siyah Kedi
+        npcs.push({ x: 540, y: gy - 80, type: 'dog', color: '#d35400', talk: 'Hav hav! ❤️' }); // Sevimli Köpek
+        npcs.push({ x: 820, y: gy - 20, type: 'cat', color: '#ffffff', talk: 'Purrr... ✨' }); // Van Kedisi
+    } else if(idx === 1){ // 2. Bölüm (Kütüphane & Bar)
+        npcs.push({ x: 120, y: gy - 20, type: 'cat', color: '#f39c12', talk: 'Miyav! Kitap oku 📚' });
+        npcs.push({ x: 450, y: gy - 38, type: 'cat', color: '#ecf0f1', talk: 'Sessiz olun miyav... 🤫' }); // Kütüphane Kedisi
+        npcs.push({ x: 750, y: gy - 38, type: 'cat', color: '#e67e22', talk: 'Ders bitti miyav! 🐾' });
+        npcs.push({ x: 1330, y: gy - 38, type: 'cat', color: '#2c3e50', talk: 'Barda süt var mı? 🥛' }); // Bar Kedisi
+        npcs.push({ x: 1500, y: gy - 20, type: 'dog', color: '#f1c40f', talk: 'Hav! Harika müzik! 🎶' });
+        npcs.push({ x: 2180, y: gy - 20, type: 'capybara', talk: '🍊 Çok chill bir ortam...' }); // Kütüphane Dışında Kapibara
+    } else if(idx === 2){ // 3. Bölüm (Mersin & Dağ)
+        npcs.push({ x: 250, y: gy - 20, type: 'cat', color: '#e67e22', talk: 'Otobüsü kaçırma miyav! 🚌' });
+        npcs.push({ x: 1280, y: gy - 20, type: 'capybara', talk: '🍊 Sahilde takılıyorum...' }); // Mersin Sahili Kapibara
+        npcs.push({ x: 1500, y: gy - 20, type: 'cat', color: '#34495e', talk: 'Deniz havası çok güzel 🌊' });
+        npcs.push({ x: 1750, y: gy - 20, type: 'dog', color: '#e67e22', talk: 'Kırmızı araba çok hızlı! 🚗' });
+        npcs.push({ x: 2600, y: gy - 65, type: 'cat', color: '#d35400', talk: 'Dağ tırmanışı miyav! 🏔️' });
+        npcs.push({ x: 3100, y: gy - 110, type: 'capybara', talk: '🍊 Zirve çok rahat...' });
+    } else if(idx === 3){ // 4. Bölüm (Ejderha Savaşı)
+        npcs.push({ x: 120, y: gy - 20, type: 'cat', color: '#ffffff', talk: 'Dikkatli olun miyav! 🐉' });
+        npcs.push({ x: 200, y: gy - 20, type: 'dog', color: '#bdc3c7', talk: 'Kılıç hazır! Hav! ⚔️' });
+        npcs.push({ x: 740, y: gy - 20, type: 'cat', color: '#e67e22', talk: 'Sizi destekliyorum! ❤️' });
+        npcs.push({ x: 1300, y: gy - 20, type: 'capybara', talk: '🍊 Ejderha bile melek gibi...' });
+    } else if(idx === 4){ // 5. Bölüm (Doğum Günü Finali)
+        npcs.push({ x: 150, y: gy - 20, type: 'cat', color: '#f39c12', talk: 'İyi ki doğdun! 🎂' });
+        npcs.push({ x: 280, y: gy - 65, type: 'dog', color: '#d35400', talk: 'Sürpriz var! Hav! 🎉' });
+        npcs.push({ x: 540, y: gy - 75, type: 'cat', color: '#e67e22', talk: 'Birlikte nice yıllara! 💖' });
+        npcs.push({ x: 820, y: gy - 20, type: 'capybara', talk: '🍊 En chill doğum günü!' });
+    }
+
+    memories = [];
+    dragonFireParticles = [];
+    const photoCount = LEVEL_PHOTO_COUNTS[idx];
+    const startPhotoIdx = getGlobalPhotoStartIndex(idx);
+    
+    if(L.isLibraryBuilding){
+        memories.push({ x: 580, y: gy - 55, w:40, h:40, photoIndex: startPhotoIdx, collected: false });
+        memories.push({ x: 1380, y: gy - 55, w:40, h:40, photoIndex: startPhotoIdx + 1, collected: false });
+        memories.push({ x: 1900, y: gy - 125, w:40, h:40, photoIndex: startPhotoIdx + 2, collected: false });
+    } else if(L.isJourney){
+        const journeyMemPos = [{x:200, y:gy-48},{x:1350, y:gy-48},{x:1650, y:gy-48},{x:2700, y:gy-135},{x:3150, y:gy-48}];
+        for(let i=0; i<photoCount; i++){
+            memories.push({ x: journeyMemPos[i].x, y: journeyMemPos[i].y, w:40, h:40, photoIndex: startPhotoIdx + i, collected: false });
+        }
+    } else if(L.isDragonLevel){
+        memories.push({ x: 940, y: gy - 125, w:40, h:40, photoIndex: startPhotoIdx, collected: false });
+        memories.push({ x: 1580, y: gy - 95, w:40, h:40, photoIndex: startPhotoIdx + 1, collected: false });
+        memories.push({ x: 1880, y: gy - 55, w:40, h:40, photoIndex: startPhotoIdx + 2, collected: false });
+    } else {
+        let availablePlats = platforms.filter(p => p.type !== 'ground');
+        for(let i=0; i<photoCount; i++){
+            const plat = availablePlats[i] || platforms[i % platforms.length];
+            memories.push({ x: plat.x + plat.w/2 - 20, y: plat.y - 48, w:40, h:40, photoIndex: startPhotoIdx + i, collected: false });
+        }
+    }
+    
+    document.getElementById('uiLevel').textContent = L.title;
+    document.getElementById('uiTotal').textContent = memories.length;
+    document.getElementById('uiMem').textContent = '0';
+    collectedMemories = 0;
+    particles = [];
+}
+
+async function showLevelIntroModal(lvlIdx){
+    gameRunning = false;
+    const L = getLevelDefs()[lvlIdx];
+    document.getElementById('introTitle').textContent = L.title;
+    document.getElementById('introDesc').innerText = L.msg;
+    
+    const voiceArea = document.getElementById('introVoiceArea');
+    voiceArea.style.display = 'none';
+    show('levelIntroModal');
+
+    try {
+        const blob = await dbGet('voice_' + lvlIdx);
+        if(blob && document.getElementById('levelIntroModal').classList.contains('active')){
+            voiceAudioEl.src = URL.createObjectURL(blob);
+            voiceArea.style.display = 'block';
+        }
+    } catch(e){}
+}
+
+function playCurrentLevelVoice(){
+    if(voiceAudioEl.src) safePlay(voiceAudioEl);
+}
+
+function closeIntroAndStart(){
+    if(voiceAudioEl) voiceAudioEl.pause();
+    document.getElementById('levelIntroModal').classList.remove('active');
+    startGameLoop();
+}
+
+function startFullGame(){
+    try { getAudioContext(); } catch(e){}
+    loadSavedData();
+    loadBGMFromDB();
+    document.getElementById('gameUI').style.display = 'flex';
+    document.getElementById('controls').style.display = 'flex';
+    loadLevel(0);
+    showLevelIntroModal(0);
+}
+
+// Hız her ekranda aynı kalsın: fizik saniyede 60 adım çalışır.
+let lastT = 0, accT = 0;
+function startGameLoop(){
+    if(animFrameId) cancelAnimationFrame(animFrameId);
+    gameRunning = true; lastT = 0; accT = 0;
+    animFrameId = requestAnimationFrame(gameLoop);
+}
+
+function gameLoop(t){
+    if(!gameRunning) return;
+    if(lastT) accT += Math.min(100, t - lastT);
+    lastT = t;
+    while(gameRunning && accT >= 16.6){ accT -= 16.6; gameFrame++; updatePhysics(); }
+    drawScene();
+    if(gameRunning) animFrameId = requestAnimationFrame(gameLoop);
+}
+
+// SALDIRI TETİKLEME (KILIÇ VURUŞU)
+function triggerAttackAction(){
+    if(currentLevel === 3 && isDragonFightActive && !dragonDefeated){
+        attackAnimTimer = 14;
+        playTone(180, 0.1, 'sawtooth', 0.25);
+
+        if(boyChar.x >= 360 && boyChar.x <= 510){
+            if(dragonFlashTimer <= 0){
+                dragonHP--;
+                dragonFlashTimer = 15;
+                playTone(320, 0.15, 'square', 0.2);
+                createHeartParticles(560, H - 130);
+
+                if(dragonHP <= 0){
+                    dragonDefeated = true;
+                    isDragonFightActive = false;
+                    document.getElementById('btnAttack').style.display = 'none';
+                    playLevelUp();
+                    toast("🎉 EJDERHAYI KILIÇLA YENDİN!<br><b>Yolunuza Devam Edebilirsiniz! ❤️</b>");
+                    
+                    for(let i=0; i<45; i++){
+                        particles.push({
+                            x: 580 + (Math.random()-0.5)*120,
+                            y: H - 140 + (Math.random()-0.5)*120,
+                            vx: (Math.random()-0.5)*12,
+                            vy: -Math.random()*8 - 2,
+                            alpha: 1.0, color: ['#ff7675','#ffd700','#e74c3c','#ffffff'][Math.floor(Math.random()*4)]
+                        });
+                    }
+                }
+            }
+        }
+    }
+}
+
+// --- FİZİK VE GÜNCELLEME ---
+function updatePhysics(){
+    const L = getLevelDefs()[currentLevel];
+    const gy = L.gy;
+
+    let activeChar = girlChar;
+
+    if(L.isDragonLevel && !dragonDefeated){
+        if(girlChar.x >= 260 && !isDragonFightActive){
+            isDragonFightActive = true;
+            document.getElementById('btnAttack').style.display = 'flex';
+            toast("⚔️ EJDERHA SAVAŞI BAŞLADI!<br><b>Kılıç ve Kalkanla Öne Atıldı! ⚔️</b>");
+        }
+
+        if(isDragonFightActive){
+            activeChar = boyChar;
+            
+            girlChar.x = 220;
+            girlChar.y = gy - girlChar.h - 5;
+            girlChar.vx = 0;
+            girlChar.dir = 1;
+
+            if(boyChar.x < 380) boyChar.x += 2;
+            if(boyChar.x > 490){ boyChar.x = 490; boyChar.vx = 0; }
+        }
+    } else {
+        isDragonFightActive = false;
+        document.getElementById('btnAttack').style.display = 'none';
+    }
+
+    if(keys.left){ activeChar.vx -= 0.7; activeChar.dir = -1; }
+    if(keys.right){ activeChar.vx += 0.7; activeChar.dir = 1; }
+    
+    activeChar.vx *= FRICTION; activeChar.x += activeChar.vx;
+    
+    for(const plat of platforms){
+        if(activeChar.x+activeChar.w > plat.x && activeChar.x < plat.x+plat.w && activeChar.y+activeChar.h > plat.y + 4 && activeChar.y < plat.y+plat.h - 4){
+            activeChar.x = activeChar.vx > 0 ? plat.x - activeChar.w : plat.x + plat.w;
+            activeChar.vx = 0;
+        }
+    }
+    
+    if(keys.up && activeChar.grounded){ activeChar.vy = JUMP; activeChar.grounded = false; keys.up = false; playJump(); }
+    activeChar.vy += GRAVITY; activeChar.y += activeChar.vy; activeChar.grounded = false;
+    
+    for(const plat of platforms){
+        if(activeChar.x+activeChar.w > plat.x + 2 && activeChar.x < plat.x+plat.w - 2){
+            if(activeChar.vy >= 0 && activeChar.y+activeChar.h >= plat.y && activeChar.y+activeChar.h - activeChar.vy <= plat.y + 14){
+                activeChar.y = plat.y - activeChar.h; activeChar.vy = 0; activeChar.grounded = true;
+            }
+        }
+    }
+    
+    if(activeChar.y > H + 80){ activeChar.x = 50; activeChar.y = gy - activeChar.h - 5; activeChar.vx = 0; activeChar.vy = 0; }
+    if(activeChar.x < 0){ activeChar.x = 0; activeChar.vx = 0; }
+
+    // Orijinal Takip Mekaniği
+    if(!isDragonFightActive){
+        playerHistory.push({x: girlChar.x, y: girlChar.y, dir: girlChar.dir, vx: girlChar.vx});
+        if(playerHistory.length > 18){
+            const target = playerHistory.shift();
+            boyChar.x += (target.x - (22 * girlChar.dir) - boyChar.x) * 0.22;
+            boyChar.y += (target.y + 2 - boyChar.y) * 0.22;
+            boyChar.dir = girlChar.dir;
+            boyChar.vx = girlChar.vx;
+        }
+    }
+
+    if(dragonFlashTimer > 0) dragonFlashTimer--;
+    if(attackAnimTimer > 0) attackAnimTimer--;
+
+    const dist = Math.abs(girlChar.x - boyChar.x);
+    const holdBtn = document.getElementById('holdHandsBtn');
+    if(!L.isDragonLevel && dist > 180) holdBtn.style.display = 'block';
+    else holdBtn.style.display = 'none';
+
+    // 1. Otobüs
+    if(busObject1 && girlChar.x + girlChar.w > busObject1.x && girlChar.x < busObject1.x + busObject1.w){
+        if(!isBusBoarded){
+            isBusBoarded = true;
+            toast("🚌 Mersin Otobüsü Kalkıyor...<br><b>Mersin Sahiline Yolculuk!</b> 🌴🌊");
+            setTimeout(() => {
+                girlChar.x = 1130; girlChar.y = gy - girlChar.h - 10;
+                boyChar.x = 1100; boyChar.y = girlChar.y;
+                playerHistory = []; isBusBoarded = false;
+            }, 600);
+        }
+    }
+
+    // 2. Kırmızı Araba
+    if(redCar1 && girlChar.x + girlChar.w > redCar1.x && girlChar.x < redCar1.x + redCar1.w){
+        if(!isCar1Boarded){
+            isCar1Boarded = true;
+            toast("🚗 Kırmızı Arabaya Binildi!<br><b>Dağ Yürüyüşü Alanına Gidiliyor...</b> 🏔️🌲");
+            setTimeout(() => {
+                girlChar.x = 2430; girlChar.y = gy - girlChar.h - 10;
+                boyChar.x = 2400; boyChar.y = girlChar.y;
+                playerHistory = []; isCar1Boarded = false;
+            }, 600);
+        }
+    }
+
+    // 3. Kırmızı Araba Dönüş
+    if(redCar2 && girlChar.x + girlChar.w > redCar2.x && girlChar.x < redCar2.x + redCar2.w){
+        if(!isCar2Boarded){
+            isCar2Boarded = true;
+            toast("🚗 Kırmızı Araba ile Dönülüyor...<br><b>Ana Harita Yoluna Geri Dönüldü!</b> 🗺️");
+            setTimeout(() => {
+                girlChar.x = 3820; girlChar.y = gy - girlChar.h - 10;
+                boyChar.x = 3790; boyChar.y = girlChar.y;
+                playerHistory = []; isCar2Boarded = false;
+            }, 600);
+        }
+    }
+
+    // Pasta Etkileşimi
+    if(cakeObject && girlChar.x + girlChar.w > cakeObject.x && girlChar.x < cakeObject.x + cakeObject.w){
+        if(!cakeObject.lit){
+            cakeObject.lit = true;
+            triggerCakeFinalSequence();
+        }
+    }
+
+    // Anı Toplama
+    for(const m of memories){
+        if(m.collected) continue;
+        if(girlChar.x+girlChar.w > m.x && girlChar.x < m.x+m.w && girlChar.y+girlChar.h > m.y && girlChar.y < m.y+m.h){
+            m.collected = true; collectedMemories++;
+            document.getElementById('uiMem').textContent = collectedMemories;
+            playCollect();
+            createHeartParticles(m.x + m.w/2, m.y + m.h/2);
+            showMemory(m.photoIndex);
+        }
+    }
+
+    // Portal Geçişi
+    if(!L.isFinalLevel && L.exitX && girlChar.x + girlChar.w > L.exitX){
+        playLevelUp();
+        loadLevel(currentLevel + 1);
+        showLevelIntroModal(currentLevel);
+        return;
+    }
+
+    // Kamera Takibi
+    const targetCamX = (isDragonFightActive ? boyChar.x : girlChar.x) - W * 0.28;
+    cam.x += (targetCamX - cam.x) * 0.08;
+    if(cam.x < 0) cam.x = 0;
+
+    for(let i=particles.length-1; i>=0; i--){
+        let pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.alpha -= 0.02;
+        if(pt.alpha <= 0) particles.splice(i, 1);
+    }
+}
+
+function triggerHoldHands(){
+    boyChar.x = girlChar.x - (20 * girlChar.dir);
+    boyChar.y = girlChar.y;
+    createHeartParticles(boyChar.x, boyChar.y);
+    playHoldHands();
+    toast("❤️ El ele tutuştunuz!");
+}
+
+function createHeartParticles(x, y){
+    for(let i=0; i<12; i++){
+        particles.push({
+            x: x, y: y,
+            vx: (Math.random()-0.5)*4, vy: -Math.random()*3 - 1,
+            alpha: 1.0, color: '#ff7675'
+        });
+    }
+}
+
+// --- EKRAN ÇİZİMLERİ & GRAFİKLER ---
+let gameFrame = 0;
+
+function drawScene(){
+    ctx.clearRect(0, 0, W, H);
+    const L = getLevelDefs()[currentLevel];
+
+    if(L.isDragonLevel){
+        const skyGrd = ctx.createLinearGradient(0, 0, 0, H);
+        skyGrd.addColorStop(0, '#0f051d'); skyGrd.addColorStop(0.4, '#2c0b28');
+        skyGrd.addColorStop(0.8, '#5c1329'); skyGrd.addColorStop(1, '#8f1d1d');
+        ctx.fillStyle = skyGrd; ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(255, 75, 75, 0.25)';
+        ctx.beginPath(); ctx.arc(W - 200, 140, 80, 0, Math.PI*2); ctx.fill();
+    } else if(L.isJourney){
+        const isMersinArea = (girlChar.x > 1000 && girlChar.x < 2100);
+        const isMountainArea = (girlChar.x > 2200 && girlChar.x < 3600);
+        
+        if(isMersinArea){
+            const skyGrd = ctx.createLinearGradient(0, 0, 0, H);
+            skyGrd.addColorStop(0, '#2d142c'); skyGrd.addColorStop(0.5, '#801336');
+            skyGrd.addColorStop(0.8, '#ee4540'); skyGrd.addColorStop(1, '#f70776');
+            ctx.fillStyle = skyGrd; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#ffac41'; ctx.beginPath(); ctx.arc(W - 180, 220, 45, 0, Math.PI*2); ctx.fill();
+        } else if(isMountainArea){
+            const skyGrd = ctx.createLinearGradient(0, 0, 0, H);
+            skyGrd.addColorStop(0, '#1c2833'); skyGrd.addColorStop(0.6, '#2b580c'); skyGrd.addColorStop(1, '#639a67');
+            ctx.fillStyle = skyGrd; ctx.fillRect(0, 0, W, H);
+        } else {
+            const grd = ctx.createLinearGradient(0,0,0,H);
+            grd.addColorStop(0, L.bg[0]); grd.addColorStop(1, L.bg[1]);
+            ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
+        }
+    } else {
+        const grd = ctx.createLinearGradient(0,0,0,H);
+        grd.addColorStop(0, L.bg[0]); grd.addColorStop(1, L.bg[1]);
+        ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
+    }
+
+    ctx.save(); ctx.translate(-cam.x, 0);
+
+    // 4. BÖLÜM: EJDERHA DÜZLÜK DAĞLARI
+    if(L.isDragonLevel){
+        const gy = L.gy;
+        ctx.fillStyle = 'rgba(25, 10, 25, 0.8)';
+        ctx.beginPath();
+        ctx.moveTo(0, gy); ctx.lineTo(300, gy - 160); ctx.lineTo(700, gy);
+        ctx.lineTo(1200, gy - 200); ctx.lineTo(1700, gy); ctx.lineTo(2300, gy - 180); ctx.lineTo(2600, gy);
+        ctx.fill();
+    }
+
+    // 2. BÖLÜM: KÜTÜPHANE VE BAR ÇİZİMİ
+    if(L.isLibraryBuilding){
+        const gy = L.gy;
+        ctx.fillStyle = 'rgba(44, 62, 80, 0.85)';
+        ctx.fillRect(320, gy - 200, 650, 200);
+        ctx.fillStyle = '#34495e';
+        ctx.beginPath(); ctx.moveTo(300, gy - 200); ctx.lineTo(645, gy - 250); ctx.lineTo(990, gy - 200); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.fillRect(330, gy - 90, 45, 90); ctx.fillRect(915, gy - 90, 45, 90);
+        ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 12px Arial'; ctx.textAlign='center';
+        ctx.fillText('🏛️ ÇUKUROVA KÜTÜPHANESİ', 645, gy - 170);
+        ctx.fillText('GİRİŞ 🚪', 352, gy - 98); ctx.fillText('ÇIKIŞ 🚪', 937, gy - 98);
+        
+        ctx.fillStyle = 'rgba(142, 68, 173, 0.85)';
+        ctx.fillRect(1220, gy - 180, 400, 180);
+        ctx.fillStyle = '#8e44ad'; ctx.fillRect(1200, gy - 195, 440, 15);
+        ctx.fillStyle = '#ff7675'; ctx.font = 'bold 13px Arial'; ctx.textAlign='center';
+        ctx.fillText('🍹 BULUŞMA BARI & CAFÉ 🎶', 1420, gy - 150);
+        ctx.fillStyle = '#ffeaa7'; ctx.fillRect(1240, gy - 120, 60, 60); ctx.fillRect(1520, gy - 120, 60, 60);
+    }
+
+    // 3. BÖLÜM: MERSİN SAHİLİ DETAYLARI
+    if(L.isJourney && (girlChar.x > 950 && girlChar.x < 2100)){
+        ctx.fillStyle = 'rgba(10, 61, 98, 0.7)';
+        ctx.beginPath(); ctx.moveTo(1100, H - 45);
+        for(let x = 1100; x <= 1950; x += 30){
+            let yWave = Math.sin((x + gameFrame*3) * 0.02) * 5;
+            ctx.lineTo(x, H - 45 + yWave);
+        }
+        ctx.lineTo(1950, H); ctx.lineTo(1100, H); ctx.fill();
+
+        for(let i=0; i<4; i++){
+            let px = 1220 + i*180;
+            ctx.fillStyle = '#5d4037'; ctx.fillRect(px, H-150, 10, 100);
+            ctx.fillStyle = '#27ae60'; ctx.beginPath(); ctx.arc(px+5, H-155, 30, 0, Math.PI*2); ctx.fill();
+        }
+    }
+
+    // Otobüs & Kırmızı Araba
+    if(busObject1){
+        ctx.fillStyle = '#e74c3c'; ctx.fillRect(busObject1.x, busObject1.y, busObject1.w, busObject1.h);
+        ctx.fillStyle = '#ecf0f1'; ctx.fillRect(busObject1.x + 10, busObject1.y + 6, busObject1.w - 20, 12);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center'; ctx.fillText(busObject1.label, busObject1.x + busObject1.w/2, busObject1.y + 32);
+        ctx.fillStyle = '#2c3e50'; ctx.beginPath(); ctx.arc(busObject1.x + 20, busObject1.y + busObject1.h, 8, 0, Math.PI*2); ctx.arc(busObject1.x + busObject1.w - 20, busObject1.y + busObject1.h, 8, 0, Math.PI*2); ctx.fill();
+    }
+
+    const drawRedCar = (car) => {
+        if(!car) return;
+        ctx.fillStyle = '#d63031'; ctx.fillRect(car.x, car.y + 12, car.w, car.h - 12);
+        ctx.fillRect(car.x + 15, car.y, car.w - 30, 15);
+        ctx.fillStyle = '#74b9ff'; ctx.fillRect(car.x + 20, car.y + 3, car.w - 40, 10);
+        ctx.fillStyle = '#2d3436';
+        ctx.beginPath(); ctx.arc(car.x + 18, car.y + car.h, 9, 0, Math.PI*2); ctx.arc(car.x + car.w - 18, car.y + car.h, 9, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#b2bec3';
+        ctx.beginPath(); ctx.arc(car.x + 18, car.y + car.h, 4, 0, Math.PI*2); ctx.arc(car.x + car.w - 18, car.y + car.h, 4, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center'; ctx.fillText(car.label, car.x + car.w/2, car.y - 6);
+    };
+    drawRedCar(redCar1); drawRedCar(redCar2);
+
+    // Pasta
+    if(cakeObject){
+        const cx = cakeObject.x, cy = cakeObject.y;
+        ctx.fillStyle = '#f3a683'; ctx.fillRect(cx, cy+20, 50, 30);
+        ctx.fillStyle = '#f7d794'; ctx.fillRect(cx+8, cy+5, 34, 15);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(cx+23, cy-5, 4, 10);
+        if(cakeObject.lit){
+            ctx.fillStyle = '#f5cd79'; ctx.beginPath(); ctx.arc(cx+25, cy-8, 5, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#e15f41'; ctx.beginPath(); ctx.arc(cx+25, cy-8, 3, 0, Math.PI*2); ctx.fill();
+        }
+    }
+
+    // Platformlar, Zeminler
+    for(const plat of platforms){
+        if(plat.style === 'dragonPlain'){
+            ctx.fillStyle = '#1e0d1e'; ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+            ctx.fillStyle = '#e74c3c'; ctx.fillRect(plat.x, plat.y, plat.w, 3);
+        } else if(plat.style === 'desk'){
+            ctx.fillStyle = '#8d6e63'; ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+            ctx.fillStyle = '#d7ccc8'; ctx.fillRect(plat.x+5, plat.y-8, 15, 8);
+        } else if(plat.style === 'barDesk'){
+            ctx.fillStyle = '#6c5ce7'; ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+            ctx.fillStyle = '#ff7675'; ctx.fillRect(plat.x+8, plat.y-10, 8, 10);
+        } else if(plat.style === 'busStop'){
+            ctx.fillStyle = '#34495e'; ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+            ctx.fillStyle = '#f39c12'; ctx.fillRect(plat.x + 10, plat.y - 60, 8, 60);
+            ctx.fillRect(plat.x + 2, plat.y - 75, 24, 16);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign='center'; ctx.fillText('DURAK', plat.x + 14, plat.y - 63);
+        } else if(plat.style === 'mountainTrail'){
+            ctx.fillStyle = '#3e2723'; ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+            ctx.fillStyle = '#27ae60'; ctx.fillRect(plat.x, plat.y, plat.w, 6);
+        } else if(plat.style === 'indoorFloor' || plat.style === 'barFloor'){
+            ctx.fillStyle = '#34495e'; ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+        } else {
+            ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+        }
+    }
+
+    // Hatıra Fotoğrafları
+    for(const m of memories){
+        if(m.collected) continue;
+        const float = Math.sin(gameFrame*0.06 + m.photoIndex)*4;
+        ctx.fillStyle = '#fff'; ctx.fillRect(m.x, m.y+float, m.w, m.h);
+        
+        let drawn = false;
+        if(m.photoIndex >= 0 && m.photoIndex < photoImages.length){
+            const cachedImg = photoImages[m.photoIndex];
+            if(cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0){
+                try { ctx.drawImage(cachedImg, m.x+2, m.y+2+float, m.w-4, m.h-4); drawn = true; } catch(e){}
+            }
+        }
+        if(!drawn){ ctx.fillStyle = '#ff7675'; ctx.fillRect(m.x+2, m.y+2+float, m.w-4, m.h-4); }
+        ctx.font = '12px Arial'; ctx.textAlign='center'; ctx.fillText('💖', m.x+m.w/2, m.y-4+float);
+    }
+
+    // NPC & HAYVAN ÇİZİMLERİ
+    for(const npc of npcs){
+        if(npc.type === 'cat') drawCat(npc.x, npc.y, npc.color);
+        else if(npc.type === 'dog') drawDog(npc.x, npc.y, npc.color);
+        else if(npc.type === 'capybara') drawCapybara(npc.x, npc.y);
+
+        // Yaklaşınca Konuşma Balonu Çıkar
+        const dist = Math.abs(girlChar.x - npc.x);
+        if(dist < 70){
+            ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+            const bw = ctx.measureText(npc.talk).width + 14;
+            ctx.fillStyle = 'rgba(0,0,0,0.75)';
+            ctx.fillRect(npc.x + 7 - bw/2, npc.y - 28, bw, 18);
+            ctx.strokeStyle = '#00d2ff'; ctx.lineWidth = 1;
+            ctx.strokeRect(npc.x + 7 - bw/2, npc.y - 28, bw, 18);
+            ctx.fillStyle = '#fff';
+            ctx.fillText(npc.talk, npc.x + 7, npc.y - 15);
+        }
+    }
+
+    // 4. BÖLÜM: 2D EJDERHA ÇİZİMİ VE CAN BARI
+    if(L.isDragonLevel && !dragonDefeated){
+        draw2DDragon(580, L.gy - 170, dragonFlashTimer > 0);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(510, L.gy - 215, 140, 16);
+        ctx.fillStyle = '#e74c3c'; ctx.fillRect(512, L.gy - 213, (dragonHP / MAX_DRAGON_HP) * 136, 12);
+        ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 1.5; ctx.strokeRect(510, L.gy - 215, 140, 16);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(`🐉 DEV EJDERHA HP: ${dragonHP}/${MAX_DRAGON_HP}`, 580, L.gy - 220);
+    }
+
+    // Parçacıklar
+    for(const pt of particles){
+        ctx.fillStyle = pt.color; ctx.globalAlpha = pt.alpha;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 3, 0, Math.PI*2); ctx.fill();
+        ctx.globalAlpha = 1.0;
+    }
+
+    for(const cf of confettiParticles){
+        ctx.fillStyle = cf.color; ctx.fillRect(cf.x + cam.x, cf.y, cf.size, cf.size);
+        cf.y += cf.vy; cf.x += cf.vx;
+        if(cf.y > H) cf.y = -10;
+    }
+
+    // Karakterler Çiziliyor (Görünüşleri takas edildi)
+    drawBoySprite(girlChar);
+    drawGirlSprite(boyChar);
+
+    ctx.restore();
+}
+
+// KEDİ ÇİZİM FONKSİYONU
+function drawCat(x, y, color = '#e67e22'){
+    const tailWag = Math.sin(gameFrame * 0.1) * 4;
+    ctx.fillStyle = color;
+    // Gövde
+    ctx.beginPath(); ctx.ellipse(x, y + 10, 10, 7, 0, 0, Math.PI*2); ctx.fill();
+    // Kafası
+    ctx.beginPath(); ctx.arc(x + 8, y + 4, 6, 0, Math.PI*2); ctx.fill();
+    // Kulaklar
+    ctx.beginPath(); ctx.moveTo(x + 4, y + 1); ctx.lineTo(x + 6, y - 4); ctx.lineTo(x + 8, y + 1); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 8, y + 1); ctx.lineTo(x + 11, y - 4); ctx.lineTo(x + 12, y + 1); ctx.fill();
+    // Gözler
+    ctx.fillStyle = '#2ecc71';
+    ctx.fillRect(x + 9, y + 3, 1.5, 2); ctx.fillRect(x + 12, y + 3, 1.5, 2);
+    // Bıyıklar
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(x + 13, y + 5); ctx.lineTo(x + 18, y + 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 13, y + 6); ctx.lineTo(x + 17, y + 7); ctx.stroke();
+    // Kuyruk
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 9, y + 10); ctx.quadraticCurveTo(x - 16, y, x - 12, y - 6 + tailWag); ctx.stroke();
+}
+
+// KÖPEK ÇİZİM FONKSİYONU
+function drawDog(x, y, color = '#d35400'){
+    const tailWag = Math.sin(gameFrame * 0.2) * 5;
+    ctx.fillStyle = color;
+    // Gövde
+    ctx.fillRect(x, y + 4, 20, 12);
+    // Kafa
+    ctx.fillRect(x + 14, y - 2, 10, 10);
+    // Kulak
+    ctx.fillStyle = '#a04000';
+    ctx.fillRect(x + 12, y, 4, 8);
+    // Bacaklar
+    ctx.fillStyle = color;
+    ctx.fillRect(x + 2, y + 16, 4, 6); ctx.fillRect(x + 14, y + 16, 4, 6);
+    // Ağız / Burun
+    ctx.fillStyle = '#2c3e50'; ctx.fillRect(x + 22, y + 2, 3, 3);
+    // Göz
+    ctx.fillStyle = '#000'; ctx.fillRect(x + 18, y + 1, 2, 2);
+    // Kuyruk
+    ctx.strokeStyle = color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x - 6, y - 2 + tailWag); ctx.stroke();
+}
+
+// KAPİBARA ÇİZİM FONKSİYONU
+function drawCapybara(x, y){
+    // Gövde
+    ctx.fillStyle = '#8d6e63';
+    ctx.beginPath(); ctx.ellipse(x, y + 8, 14, 10, 0, 0, Math.PI*2); ctx.fill();
+    // Kafa (Karemsi Çene)
+    ctx.fillRect(x + 6, y - 2, 12, 12);
+    // Kulak
+    ctx.fillStyle = '#5d4037'; ctx.fillRect(x + 6, y - 3, 3, 3);
+    // Göz (Kapalı/Chill)
+    ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x + 13, y + 2); ctx.lineTo(x + 16, y + 2); ctx.stroke();
+    // Burun
+    ctx.fillStyle = '#3e2723'; ctx.fillRect(x + 16, y + 4, 3, 4);
+    // Bacaklar
+    ctx.fillStyle = '#5d4037';
+    ctx.fillRect(x - 8, y + 16, 4, 4); ctx.fillRect(x + 6, y + 16, 4, 4);
+    // Kafadaki Portakal 🍊!
+    ctx.fillStyle = '#e67e22'; ctx.beginPath(); ctx.arc(x + 10, y - 6, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#27ae60'; ctx.fillRect(x + 10, y - 10, 1.5, 3); // Yaprak
+}
+
+// 2D KANATLI EJDERHA ÇİZİM SİSTEMİ
+function draw2DDragon(dx, dy, isHit = false){
+    const wingFlap = Math.sin(gameFrame * 0.1) * 20;
+    const breathe = Math.sin(gameFrame * 0.08) * 5;
+
+    const dragonBodyColor = isHit ? '#ff7675' : '#4a0e2e';
+    const dragonWingColor = isHit ? '#e74c3c' : '#6b113f';
+
+    ctx.strokeStyle = '#2d0a1e'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(dx + 120, dy + 100);
+    ctx.quadraticCurveTo(dx + 180, dy + 80 + breathe, dx + 210, dy + 120);
+    ctx.stroke();
+
+    ctx.fillStyle = dragonBodyColor;
+    ctx.beginPath(); ctx.ellipse(dx + 70, dy + 90, 50, 35, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f39c12';
+    ctx.beginPath(); ctx.ellipse(dx + 55, dy + 95, 30, 20, -0.2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#2b071a';
+    ctx.beginPath();
+    ctx.moveTo(dx + 80, dy + 70);
+    ctx.lineTo(dx + 130, dy - 30 + wingFlap);
+    ctx.lineTo(dx + 180, dy + 20 + wingFlap);
+    ctx.lineTo(dx + 110, dy + 80);
+    ctx.fill();
+
+    ctx.fillStyle = dragonBodyColor;
+    ctx.beginPath();
+    ctx.moveTo(dx + 40, dy + 80);
+    ctx.quadraticCurveTo(dx - 10, dy + 30, dx - 30, dy + 10 + breathe);
+    ctx.lineTo(dx + 10, dy + 10 + breathe);
+    ctx.quadraticCurveTo(dx + 20, dy + 40, dx + 70, dy + 75);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(dx - 30, dy + 10 + breathe, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.moveTo(dx - 25, dy - 5 + breathe); ctx.lineTo(dx - 15, dy - 35 + breathe); ctx.lineTo(dx - 35, dy - 15 + breathe);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff3300';
+    ctx.beginPath(); ctx.arc(dx - 36, dy + 4 + breathe, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffff00';
+    ctx.beginPath(); ctx.arc(dx - 37, dy + 4 + breathe, 2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#2d0a1e';
+    ctx.beginPath();
+    ctx.moveTo(dx - 45, dy + 18 + breathe);
+    ctx.lineTo(dx - 20, dy + 26 + breathe);
+    ctx.lineTo(dx - 35, dy + 32 + breathe);
+    ctx.fill();
+
+    ctx.fillStyle = dragonWingColor;
+    ctx.beginPath();
+    ctx.moveTo(dx + 50, dy + 70);
+    ctx.lineTo(dx + 10, dy - 50 + wingFlap);
+    ctx.lineTo(dx - 50, dy + 10 + wingFlap);
+    ctx.lineTo(dx + 30, dy + 75);
+    ctx.fill();
+
+    const fireMouthX = dx - 45;
+    const fireMouthY = dy + 18 + breathe;
+
+    for(let i = 0; i < 3; i++){
+        dragonFireParticles.push({
+            x: fireMouthX,
+            y: fireMouthY + (Math.random() - 0.5) * 10,
+            vx: -Math.random() * 10 - 5,
+            vy: (Math.random() - 0.5) * 3,
+            size: Math.random() * 16 + 8,
+            alpha: 1.0,
+            color: ['#ff0000', '#ff6600', '#ffcc00', '#ffffff'][Math.floor(Math.random() * 4)]
+        });
+    }
+
+    for(let i = dragonFireParticles.length - 1; i >= 0; i--){
+        let p = dragonFireParticles[i];
+        p.x += p.vx; p.y += p.vy; p.size += 0.4; p.alpha -= 0.025;
+        
+        ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1.0;
+
+        if(p.alpha <= 0) dragonFireParticles.splice(i, 1);
+    }
+}
+
+// KIZ GÖRÜNÜŞ SPRITE'I
+function drawGirlSprite(C){
+    const isMoving = Math.abs(C.vx) > 0.15;
+    const legAnim = isMoving ? Math.sin(gameFrame * 0.3) * 5 : 0;
+    const bounceY = isMoving ? Math.abs(Math.sin(gameFrame * 0.3)) * 2 : 0;
+
+    const cx = C.x + C.w/2, cy = C.y - bounceY;
+
+    ctx.fillStyle = '#e0ac69'; 
+    ctx.fillRect(cx - 7 + legAnim, cy + 32, 5, 8); 
+    ctx.fillRect(cx + 2 - legAnim, cy + 32, 5, 8);
+
+    ctx.fillStyle = '#ffffff'; 
+    ctx.fillRect(cx - 8 + legAnim, cy + 38, 6, 4); 
+    ctx.fillRect(cx + 2 - legAnim, cy + 38, 6, 4);
+
+    ctx.fillStyle = '#2d3436'; 
+    ctx.fillRect(cx - 8, cy + 22, 16, 9);
+
+    ctx.fillStyle = '#f5f6fa'; 
+    ctx.fillRect(cx - 8, cy + 13, 16, 10);
+
+    ctx.fillStyle = '#f5c29d'; 
+    ctx.beginPath(); ctx.arc(cx, cy + 10, 8, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#3d2314'; 
+    ctx.beginPath(); ctx.arc(cx, cy + 11, 7.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.fill();
+
+    ctx.fillStyle = '#111'; 
+    ctx.fillRect(cx - (C.dir > 0 ? 4 : 6), cy + 7, 4, 4); 
+    ctx.fillRect(cx + (C.dir > 0 ? 2 : 0), cy + 7, 4, 4);
+
+    ctx.fillStyle = '#d2b48c'; 
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4, 14, 4, 0, 0, Math.PI * 2); ctx.fill(); 
+    ctx.fillRect(cx - 7, cy - 4, 14, 8);
+
+    ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 1; 
+    ctx.beginPath(); ctx.moveTo(cx - 8, cy + 5); ctx.lineTo(cx - 3, cy + 15); ctx.stroke();
+
+    if(isDragonFightActive && C.x > 300){
+        drawSwordAndShield(cx, cy);
+    }
+}
+
+// ERKEK GÖRÜNÜŞ SPRITE'I
+function drawBoySprite(C){
+    const isMoving = Math.abs(C.vx) > 0.15;
+    const legAnim = isMoving ? Math.sin(gameFrame * 0.3) * 5 : 0;
+    const bounceY = isMoving ? Math.abs(Math.sin(gameFrame * 0.3)) * 2 : 0;
+
+    const cx = C.x + C.w/2, cy = C.y - bounceY;
+
+    ctx.fillStyle = '#e0ac69'; 
+    ctx.fillRect(cx - 7 + legAnim, cy + 34, 5, 10); 
+    ctx.fillRect(cx + 2 - legAnim, cy + 34, 5, 10);
+
+    ctx.fillStyle = '#74b9ff'; 
+    ctx.fillRect(cx - 8 + legAnim, cy + 42, 6, 4); 
+    ctx.fillRect(cx + 2 - legAnim, cy + 42, 6, 4);
+
+    ctx.fillStyle = '#2d3436'; 
+    ctx.fillRect(cx - 9, cy + 25, 18, 10);
+
+    ctx.fillStyle = '#ff7675'; 
+    ctx.fillRect(cx - 6, cy + 29, 2, 2); ctx.fillRect(cx + 4, cy + 31, 2, 2);
+    
+    ctx.fillStyle = '#e0ac69'; 
+    ctx.fillRect(cx - 6, cy + 21, 12, 4);
+
+    ctx.fillStyle = '#1e272c'; 
+    ctx.fillRect(cx - 7, cy + 14, 14, 8);
+
+    ctx.fillStyle = '#2d2d2d'; 
+    ctx.beginPath(); ctx.arc(cx, cy + 12, 11, 0, Math.PI * 2); ctx.fill(); 
+    ctx.fillRect(cx - 11, cy + 10, 22, 14);
+
+    ctx.fillStyle = '#f5c29d'; 
+    ctx.beginPath(); ctx.arc(cx, cy + 11, 8, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#d63031'; 
+    ctx.beginPath(); ctx.ellipse(cx, cy + 6, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); 
+    ctx.fillRect(cx - 8, cy - 2, 16, 8);
+
+    ctx.fillStyle = '#ff7675'; 
+    ctx.fillRect(cx - 4, cy, 3, 6); ctx.fillRect(cx + 2, cy, 3, 6);
+
+    if(isDragonFightActive && C.x > 300){
+        drawSwordAndShield(cx, cy);
+    }
+}
+
+// KILIÇ VE KALKAN ÇİZİM FONKSİYONU
+function drawSwordAndShield(cx, cy){
+    ctx.save();
+    if(attackAnimTimer > 0){
+        ctx.translate(cx + 10, cy + 20);
+        ctx.rotate(Math.PI / 3);
+        ctx.translate(-(cx + 10), -(cy + 20));
+    }
+
+    // Kılıç
+    ctx.strokeStyle = '#00d2ff'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + 8, cy + 22); ctx.lineTo(cx + 42, cy - 20); ctx.stroke();
+    ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(cx + 4, cy + 24); ctx.lineTo(cx + 14, cy + 18); ctx.stroke();
+    ctx.fillStyle = 'rgba(0, 210, 255, 0.6)';
+    ctx.beginPath(); ctx.arc(cx + 42, cy - 20, 10, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // Kalkan
+    ctx.strokeStyle = 'rgba(0, 210, 255, 0.8)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx + 22, cy + 20, 36, -Math.PI*0.4, Math.PI*0.4); ctx.stroke();
+    ctx.fillStyle = 'rgba(0, 210, 255, 0.2)';
+    ctx.beginPath(); ctx.arc(cx + 22, cy + 20, 36, -Math.PI*0.4, Math.PI*0.4); ctx.fill();
+}
+
+// --- ANILAR VE FİNAL DİZİLİMİ ---
+function showMemory(idx){
+    gameRunning = false;
+    keys.left = keys.right = keys.up = false;
+    const popup = document.getElementById('memoryPopup');
+    const data = appData.photos[idx] || {img:'', note:''};
+    const imgEl = document.getElementById('memImg');
+    
+    if(data.img){ imgEl.src = data.img; imgEl.style.display = 'block'; }
+    else { imgEl.removeAttribute('src'); imgEl.style.display = 'none'; }
+    
+    document.getElementById('memText').textContent = data.note || "Seni çok seviyorum meleğim!";
+    popup.classList.add('active');
+}
+
+function closeMemory(){
+    document.getElementById('memoryPopup').classList.remove('active');
+    startGameLoop();
+}
+
+function triggerCakeFinalSequence(){
+    playCakeLight();
+    confettiParticles = [];
+    const colors = ['#00d2ff', '#ff7675', '#ffd700', '#2ecc71', '#9b59b6'];
+    for(let i=0; i<80; i++){
+        confettiParticles.push({
+            x: Math.random()*W, y: Math.random()*H - H,
+            size: Math.random()*8 + 4,
+            vx: (Math.random()-0.5)*2, vy: Math.random()*3 + 2,
+            color: colors[Math.floor(Math.random()*colors.length)]
+        });
+    }
+
+    toast("🎂 İYİ Kİ DOĞDUN MELEĞİM! ❤️");
+
+    setTimeout(() => {
+        gameRunning = false;
+        document.getElementById('gameUI').style.display = 'none';
+        document.getElementById('controls').style.display = 'none';
+        
+        if(appData.secretImg || appData.secretMsg){
+            showSecretModal();
+        } else {
+            showAlbumScreen();
+        }
+    }, 2500);
+}
+
+function showSecretModal(){
+    const modal = document.getElementById('secretMemoryModal');
+    document.getElementById('secretMemText').textContent = appData.secretMsg;
+    if(appData.secretImg){
+        document.getElementById('secretMemImg').src = appData.secretImg;
+        document.getElementById('secretMemImg').style.display = 'block';
+    }
+    modal.classList.add('active');
+}
+
+function closeSecretModal(){
+    document.getElementById('secretMemoryModal').classList.remove('active');
+    // Fotoğraf ya da not yoksa boş albümü atla, doğrudan mektuba geç.
+    if(appData.photos.some(p => p && (p.img || p.note))) showAlbumScreen();
+    else startStarryNight();
+}
+
+function showAlbumScreen(){
+    const grid = document.getElementById('albumGrid');
+    grid.innerHTML = '';
+    for(let i=0; i<TOTAL_PHOTOS; i++){
+        const item = appData.photos[i] || {img:'', note:''};
+        if(!item.img && !item.note) continue;
+        const card = document.createElement('div');
+        card.className = 'album-card';
+        if(item.img){ const im = document.createElement('img'); im.src = item.img; card.appendChild(im); }
+        const cap = document.createElement('p');
+        cap.textContent = item.note || 'Özel Anı #' + (i+1);
+        card.appendChild(cap);
+        grid.appendChild(card);
+    }
+    show('albumScreen');
+}
+
+let letterTimer = null, letterIndex = 0;
+
+function startStarryNight(){
+    show('starryScreen');
+    const text = appData.finalLetter || "Seni çok seviyorum...";
+    const el = document.getElementById('typewriterText');
+    el.textContent = '';
+    letterIndex = 0;
+    
+    document.getElementById('btnSkipLetter').style.display = 'inline-flex';
+    document.getElementById('btnToFinal').style.display = 'none';
+
+    if(letterTimer) clearInterval(letterTimer);
+    letterTimer = setInterval(() => {
+        if(letterIndex < text.length){
+            el.textContent += text.charAt(letterIndex);
+            letterIndex++;
+        } else {
+            clearInterval(letterTimer);
+            document.getElementById('btnSkipLetter').style.display = 'none';
+            document.getElementById('btnToFinal').style.display = 'inline-flex';
+        }
+    }, 45);
+}
+
+function finishLetterInstantly(){
+    if(letterTimer) clearInterval(letterTimer);
+    document.getElementById('typewriterText').textContent = appData.finalLetter || "Seni çok seviyorum...";
+    document.getElementById('btnSkipLetter').style.display = 'none';
+    document.getElementById('btnToFinal').style.display = 'inline-flex';
+}
+
+function showFinalMessage(){
+    show('finalScreen');
+}
+
+function show(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    if(id){ const el = document.getElementById(id); if(el) el.classList.add('active'); }
+}
+
+function toast(msg){
+    const t = document.getElementById('toast');
+    t.innerHTML = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+initDB().then(() => {
+    loadSavedData();
+});
+</script>
+</body>
+</html>
